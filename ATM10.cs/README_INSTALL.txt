@@ -3,7 +3,7 @@ WindowsGSM.ATM10 0.1.15
 
 Runs a Minecraft: All the Mods 10 server with WindowsGSM.
 
-If you use MeFriendos WindowsGSM, you don't need this plugin.
+If you use WindowsGSM Evolved, you don't need this plugin.
 ATM10 is already built in there.
 
 Install

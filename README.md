@@ -9,14 +9,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PapaGordon/WindowsGSM/releases/latest"><img src="https://img.shields.io/badge/WindowsGSM-MeFriendos%20latest-38CDD4" alt="Latest MeFriendos WindowsGSM"></a>
+  <a href="https://github.com/PapaGordon/WindowsGSM-Evolved/releases/latest"><img src="https://img.shields.io/badge/WindowsGSM%20Evolved-latest-38CDD4" alt="Latest WindowsGSM Evolved"></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.16-7AC943" alt="Version 0.1.16"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
 </p>
 
 This plugin installs the All the Mods 10 server pack (NeoForge, Minecraft 1.21.1) from the official ZIP, sets up NeoForge and runs the server with Java 21. Updates keep your worlds, settings and extra mods.
 
-**Using our [MeFriendos WindowsGSM](https://github.com/PapaGordon/WindowsGSM)?** Then you don't need this plugin. ATM10 is built in there, with the same code. Just pick **Minecraft: All the Mods 10 (ATM10)** under **Install**. This plugin is for other WindowsGSM builds.
+**Using [WindowsGSM Evolved](https://github.com/PapaGordon/WindowsGSM-Evolved)?** Then you don't need this plugin. ATM10 is built in there, with the same code. Just pick **Minecraft: All the Mods 10 (ATM10)** under **Install**. This plugin is for other WindowsGSM builds.
 
 ## What it does
 
@@ -30,7 +30,7 @@ This plugin installs the All the Mods 10 server pack (NeoForge, Minecraft 1.21.1
 
 ## What you need
 
-- A WindowsGSM build that can load plugins. We test with the current [MeFriendos WindowsGSM](https://github.com/PapaGordon/WindowsGSM/releases/latest).
+- A WindowsGSM build that can load plugins. We test with the current [WindowsGSM Evolved](https://github.com/PapaGordon/WindowsGSM-Evolved/releases/latest).
 - 64-bit Java 21 or newer.
 - The official ATM10 server pack `ServerFiles-<version>.zip` from [CurseForge](https://www.curseforge.com/minecraft/modpacks/all-the-mods-10). It's a separate download, not the normal modpack.
 
@@ -118,13 +118,13 @@ The plugin has to compile as C# 6. Run the update tests with the .NET 8 SDK:
 dotnet run --project tests/UpdateSafety.csproj
 ```
 
-They compile the plugin against small WindowsGSM stand-ins and check config handling, mod ownership, backups and failed updates, without starting Minecraft. The built-in version in [MeFriendos WindowsGSM](https://github.com/PapaGordon/WindowsGSM) runs the same checks.
+They compile the plugin against small WindowsGSM stand-ins and check config handling, mod ownership, backups and failed updates, without starting Minecraft. The built-in version in [WindowsGSM Evolved](https://github.com/PapaGordon/WindowsGSM-Evolved) runs the same checks.
 
 ## Links
 
 - [Releases](https://github.com/PapaGordon/WindowsGSM.ATM10/releases)
 - [ATM10 on CurseForge](https://www.curseforge.com/minecraft/modpacks/all-the-mods-10)
-- [MeFriendos WindowsGSM](https://github.com/PapaGordon/WindowsGSM)
+- [WindowsGSM Evolved](https://github.com/PapaGordon/WindowsGSM-Evolved)
 - [MeFriendos](https://mefriendos.de)
 
 This is a community plugin. It's not affiliated with or endorsed by the All the Mods Team, CurseForge, NeoForged, Mojang, Microsoft or the WindowsGSM project. The ATM10 logo belongs to the All the Mods Team, see [licenses/Native-artwork.txt](licenses/Native-artwork.txt).
