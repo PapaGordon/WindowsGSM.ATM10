@@ -132,6 +132,13 @@ static class ShutdownChecks
             Check(WaitForSave(log, offset, 10000), "Save confirmation was not detected");
             writer.Join();
         });
+        test("a save confirmation from an RCON command is found", () =>
+        {
+            string root = NewServer(), log = Path.Combine(root, "logs", "latest.log");
+            long offset = new FileInfo(log).Length;
+            File.AppendAllText(log, Prefix + "[Rcon: Saved the game]\n");
+            Check(WaitForSave(log, offset, 5000), "RCON confirmation was not detected");
+        });
         test("a player chat line is not taken as save confirmation", () =>
         {
             string root = NewServer(), log = Path.Combine(root, "logs", "latest.log");
