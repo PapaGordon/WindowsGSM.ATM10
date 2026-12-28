@@ -2,7 +2,10 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
+using System.Text;
 using System.Threading;
 using WindowsGSM.Functions;
 using ATM10 = WindowsGSM.Plugins.ATM10;
@@ -52,6 +55,65 @@ static class ShutdownChecks
 
     static string[] Commands(string root)
     { return File.ReadAllLines(Path.Combine(root, "commands.txt")); }
+
+    static bool Rcon(string root, string command)
+    {
+        var method = typeof(ATM10).GetMethod("SendRconCommand", BindingFlags.Static | BindingFlags.NonPublic);
+        return (bool)method.Invoke(null, new object[] { root, command });
+    }
+
+    // Ersatz-RCON: prüft das Passwort und merkt sich den Befehl
+    static Thread FakeRcon(TcpListener listener, string password, string[] received)
+    {
+        var thread = new Thread(() =>
+        {
+            using (var client = listener.AcceptTcpClient())
+            {
+                var stream = client.GetStream();
+                var login = ReadPacket(stream);
+                bool ok = login.Item3 == password;
+                WritePacket(stream, ok ? login.Item1 : -1, 2, "");
+                if (!ok) return;
+                var command = ReadPacket(stream);
+                received[0] = command.Item3;
+                WritePacket(stream, command.Item1, 0, "Saved the game");
+            }
+        });
+        thread.Start();
+        return thread;
+    }
+
+    static Tuple<int, int, string> ReadPacket(NetworkStream stream)
+    {
+        var head = new byte[4];
+        stream.Read(head, 0, 4);
+        int length = BitConverter.ToInt32(head, 0);
+        var rest = new byte[length];
+        int read = 0;
+        while (read < length) read += stream.Read(rest, read, length - read);
+        return Tuple.Create(BitConverter.ToInt32(rest, 0), BitConverter.ToInt32(rest, 4), Encoding.UTF8.GetString(rest, 8, length - 10));
+    }
+
+    static void WritePacket(NetworkStream stream, int id, int type, string body)
+    {
+        byte[] text = Encoding.UTF8.GetBytes(body);
+        var packet = new byte[14 + text.Length];
+        BitConverter.GetBytes(10 + text.Length).CopyTo(packet, 0);
+        BitConverter.GetBytes(id).CopyTo(packet, 4);
+        BitConverter.GetBytes(type).CopyTo(packet, 8);
+        text.CopyTo(packet, 12);
+        stream.Write(packet, 0, packet.Length);
+    }
+
+    static TcpListener RconServer(string root, string password)
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        File.WriteAllText(Path.Combine(root, "server.properties"),
+            "#Minecraft server properties\nenable-rcon=true\nrcon.port=" + port + "\nrcon.password=" + password + "\n");
+        return listener;
+    }
 
     public static int Run(Action<string, Action> test)
     {
@@ -117,6 +179,32 @@ static class ShutdownChecks
             new ATM10(new ServerConfig()).Stop(p).GetAwaiter().GetResult();
             Check(watch.ElapsedMilliseconds > 30000, "Fake save finished too early to prove anything");
             Check(p.HasExited && p.ExitCode == 0 && File.Exists(Path.Combine(root, "clean-exit")), "Slow save was killed");
+        });
+        test("RCON sends the command when there is no console", () =>
+        {
+            string root = NewServer();
+            var listener = RconServer(root, "test-secret");
+            var received = new string[1];
+            var thread = FakeRcon(listener, "test-secret", received);
+            Check(Rcon(root, "save-all flush"), "RCON command was not sent");
+            thread.Join();
+            listener.Stop();
+            Check(received[0] == "save-all flush", "Wrong RCON command: " + received[0]);
+        });
+        test("RCON with a wrong password reports failure", () =>
+        {
+            string root = NewServer();
+            var listener = RconServer(root, "test-secret");
+            var thread = FakeRcon(listener, "other", new string[1]);
+            Check(!Rcon(root, "stop"), "Wrong password counted as sent");
+            thread.Join();
+            listener.Stop();
+        });
+        test("RCON is not used when it is switched off", () =>
+        {
+            string root = NewServer();
+            File.WriteAllText(Path.Combine(root, "server.properties"), "enable-rcon=false\nrcon.password=x\n");
+            Check(!Rcon(root, "stop"), "Disabled RCON counted as sent");
         });
         foreach (string root in Created)
             try { Directory.Delete(root, true); } catch (IOException) { }
