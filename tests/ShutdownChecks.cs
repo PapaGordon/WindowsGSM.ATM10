@@ -45,7 +45,8 @@ static class ShutdownChecks
                 Arguments = "--fake-server \"" + root + "\" " + mode,
                 UseShellExecute = false,
                 RedirectStandardInput = true,
-                CreateNoWindow = true
+                CreateNoWindow = true,
+                WorkingDirectory = root
             }
         };
         p.Start();
@@ -173,6 +174,17 @@ static class ShutdownChecks
             var p = StartFake(root, "normal");
             new ATM10(new ServerConfig()).Stop(p).GetAwaiter().GetResult();
             Check(p.HasExited && p.ExitCode == 0, "Server did not exit by itself");
+            var commands = Commands(root);
+            Check(commands.Length == 2 && commands[0] == "save-all flush" && commands[1] == "stop after save",
+                "Unexpected command order: " + string.Join(" | ", commands));
+        });
+        test("stop without a server config still saves first (WindowsGSM passes none)", () =>
+        {
+            string root = NewServer();
+            ServerPath.Root = Path.Combine(root, "does-not-exist");
+            var p = StartFake(root, "normal");
+            new ATM10(null).Stop(p).GetAwaiter().GetResult();
+            Check(p.HasExited && p.ExitCode == 0, "Server was killed without a config");
             var commands = Commands(root);
             Check(commands.Length == 2 && commands[0] == "save-all flush" && commands[1] == "stop after save",
                 "Unexpected command order: " + string.Join(" | ", commands));
