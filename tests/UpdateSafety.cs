@@ -120,8 +120,9 @@ class UpdateSafety
             Check(conflicts.Count == conflictCount, "Wrong number of conflicts");
         });
     }
-    static int Main()
+    static int Main(string[] args)
     {
+        if (args.Length == 3 && args[0] == "--fake-server") return ShutdownChecks.FakeServer(args[1], args[2]);
         try
         {
             MergeCase("first upgrade keeps custom configuration", null, "local", "new", false, "local", 1);
@@ -566,6 +567,7 @@ class UpdateSafety
                 File.SetLastWriteTimeUtc(oldZip, DateTime.UtcNow.AddHours(1));
                 Check(plugin.GetRemoteBuild().GetAwaiter().GetResult() == "8.3", "The old ownership archive selected a downgrade");
             });
+            ShutdownChecks.Run(Test);
             Console.WriteLine(passed + " update safety checks passed.");
             return 0;
         }

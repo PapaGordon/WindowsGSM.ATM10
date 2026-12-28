@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/PapaGordon/WindowsGSM/releases/latest"><img src="https://img.shields.io/badge/WindowsGSM-MeFriendos%20latest-38CDD4" alt="Latest MeFriendos WindowsGSM"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.15-7AC943" alt="Version 0.1.15"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.16-7AC943" alt="Version 0.1.16"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
 </p>
 
@@ -25,7 +25,7 @@ This plugin installs the All the Mods 10 server pack (NeoForge, Minecraft 1.21.1
 - Keeps game port, query port and player limit in `server.properties` in sync with WindowsGSM.
 - Updates the pack without losing worlds, configs, player lists, memory settings or your own extra mods, and keeps a full backup of the previous version.
 - Skips the reinstall if the selected pack is already installed.
-- Works with **Embed Console** and shuts the server down cleanly with `stop`.
+- Works with **Embed Console**. On stop it saves with `save-all flush` first and gives the server up to three minutes to close.
 - Doesn't need a Steam account.
 
 ## What you need
