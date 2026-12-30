@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.17 - 2026-12-30
+
+- A damaged server pack ZIP stops the update and the server stays as it was.
+
 ## 0.1.16 - 2026-12-28
 
 - Saves the world before it stops: **Stop**, **Restart** and the restart crontab send `save-all flush`, wait for `Saved the game` in `logs/latest.log` (up to two minutes) and only then send `stop`.

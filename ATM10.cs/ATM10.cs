@@ -23,7 +23,7 @@ namespace WindowsGSM.Plugins
             name = "WindowsGSM.ATM10",
             author = "MeFriendos",
             description = "WindowsGSM plugin for Minecraft: All the Mods 10 (ATM10 / NeoForge)",
-            version = "0.1.16",
+            version = "0.1.17",
             url = "https://github.com/PapaGordon/WindowsGSM.ATM10",
             color = "#7AC943"
         };
@@ -504,7 +504,7 @@ namespace WindowsGSM.Plugins
                 using (AcquireUpdateLock(root))
                 {
                     Directory.CreateDirectory(extract);
-                    await FileManagement.ExtractZip(packZip, extract);
+                    await Task.Run(() => UnpackServerPack(packZip, extract));
                     ValidateTree(extract);
                     string packRoot = FindExtractedPackRoot(extract);
                     if (string.IsNullOrWhiteSpace(packRoot))
@@ -994,7 +994,7 @@ namespace WindowsGSM.Plugins
 
             try
             {
-                await FileManagement.ExtractZip(zipPath, temp);
+                await Task.Run(() => UnpackServerPack(zipPath, temp));
                 ValidateTree(temp);
                 string packRoot = FindExtractedPackRoot(temp);
                 if (string.IsNullOrWhiteSpace(packRoot))
@@ -1008,6 +1008,63 @@ namespace WindowsGSM.Plugins
                 try { if (Directory.Exists(temp)) DeleteWritableDirectory(temp); }
                 catch { }
             }
+        }
+
+        // FileManagement.ExtractZip says nothing when it stops halfway. The mods it left out looked like removed ones.
+        private static void UnpackServerPack(string zipPath, string folder)
+        {
+            string inside = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            string current = null;
+            try
+            {
+                using (var archive = ZipFile.OpenRead(zipPath))
+                {
+                    foreach (var entry in archive.Entries)
+                    {
+                        current = entry.FullName;
+                        string target = Path.GetFullPath(Path.Combine(inside, entry.FullName));
+                        if (!target.StartsWith(inside, StringComparison.OrdinalIgnoreCase)) throw new IOException("It leads out of the pack.");
+                        if (entry.Name.Length == 0) { Directory.CreateDirectory(target); continue; }
+
+                        Directory.CreateDirectory(Path.GetDirectoryName(target));
+                        using (var from = entry.Open())
+                        using (var to = new FileStream(target, FileMode.CreateNew, FileAccess.Write))
+                        {
+                            uint crc = CopyWithCrc32(from, to);
+                            if (to.Length != entry.Length || (Crc32Field != null && (uint)Crc32Field.GetValue(entry) != crc)) throw new IOException("It is damaged in the ZIP.");
+                        }
+                        File.SetLastWriteTime(target, entry.LastWriteTime.LocalDateTime);
+                    }
+                }
+            }
+            catch (Exception e) when (e is IOException || e is InvalidDataException || e is UnauthorizedAccessException || e is NotSupportedException || e is ArgumentException)
+            {
+                throw new IOException("The server pack ZIP couldn't be unpacked completely" + (current == null ? "" : ". It stopped at " + current) + ". " + e.Message, e);
+            }
+        }
+
+        // .NET Framework keeps the checksum of an entry to itself
+        private static readonly System.Reflection.FieldInfo Crc32Field = typeof(ZipArchiveEntry).GetField("_crc32",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        private static readonly uint[] Crc32Table = Enumerable.Range(0, 256).Select(i =>
+        {
+            uint value = (uint)i;
+            for (int bit = 0; bit < 8; bit++) value = (value & 1) != 0 ? 0xEDB88320 ^ (value >> 1) : value >> 1;
+            return value;
+        }).ToArray();
+
+        // .NET unpacks a ZIP without looking at the checksums
+        private static uint CopyWithCrc32(Stream from, Stream to)
+        {
+            uint crc = 0xFFFFFFFF;
+            var buffer = new byte[81920];
+            for (int count = from.Read(buffer, 0, buffer.Length); count > 0; count = from.Read(buffer, 0, buffer.Length))
+            {
+                for (int i = 0; i < count; i++) crc = Crc32Table[(crc ^ buffer[i]) & 0xFF] ^ (crc >> 8);
+                to.Write(buffer, 0, count);
+            }
+            return ~crc;
         }
 
         private string FindExtractedPackRoot(string temp)

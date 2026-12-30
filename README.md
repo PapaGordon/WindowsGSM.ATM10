@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/PapaGordon/WindowsGSM-Evolved/releases/latest"><img src="https://img.shields.io/badge/WindowsGSM%20Evolved-latest-38CDD4" alt="Latest WindowsGSM Evolved"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.16-7AC943" alt="Version 0.1.16"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.17-7AC943" alt="Version 0.1.17"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
 </p>
 

@@ -29,6 +29,11 @@ class UpdateSafety
     { Directory.CreateDirectory(Path.GetDirectoryName(path)); File.WriteAllText(path, contents); }
     static void FileIs(string path, string expected)
     { Check(File.Exists(path) && File.ReadAllText(path) == expected, "Wrong contents: " + path); }
+    static void Unpack(string zip, string folder)
+    {
+        try { typeof(ATM10).GetMethod("UnpackServerPack", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { zip, folder }); }
+        catch (TargetInvocationException e) { throw e.InnerException; }
+    }
     static string Child(string path) { return Path.Combine(fixture, path.Replace('/', Path.DirectorySeparatorChar)); }
     static string MaterialConfig(bool old)
     {
@@ -566,6 +571,40 @@ class UpdateSafety
                 ZipFile.CreateFromDirectory(source, oldZip);
                 File.SetLastWriteTimeUtc(oldZip, DateTime.UtcNow.AddHours(1));
                 Check(plugin.GetRemoteBuild().GetAwaiter().GetResult() == "8.3", "The old ownership archive selected a downgrade");
+            });
+            foreach (var level in new[] { CompressionLevel.NoCompression, CompressionLevel.Optimal })
+            {
+                Test("a pack ZIP with one damaged mod is refused, also with the launcher in front (" + level + ")", () =>
+                {
+                    string good = Child("good.zip"), bad = Child("bad.zip"), text = new string('x', 5000) + "the last mod";
+                    using (var archive = ZipFile.Open(good, ZipArchiveMode.Create))
+                    {
+                        foreach (var file in new[] { new[] { "pack/startserver.bat", "launcher" }, new[] { "pack/mods/", "" }, new[] { "pack/mods/first.jar", "first" }, new[] { "pack/mods/last.jar", text } })
+                        {
+                            var entry = archive.CreateEntry(file[0], level);
+                            if (file[1].Length > 0) using (var writer = new StreamWriter(entry.Open())) writer.Write(file[1]);
+                        }
+                    }
+                    Unpack(good, Child("good"));
+                    FileIs(Child("good/pack/mods/last.jar"), text);
+                    FileIs(Child("good/pack/startserver.bat"), "launcher");
+
+                    byte[] bytes = File.ReadAllBytes(good);
+                    int name = System.Text.Encoding.ASCII.GetString(bytes).IndexOf("pack/mods/last.jar", StringComparison.Ordinal);
+                    bytes[name + "pack/mods/last.jar".Length + 9] ^= 0x55;
+                    File.WriteAllBytes(bad, bytes);
+                    string said = null;
+                    try { Unpack(bad, Child("bad")); } catch (IOException e) { said = e.Message; }
+                    Check(said != null && said.Contains("pack/mods/last.jar"), "Damaged ZIP: " + (said ?? "taken as a whole pack"));
+                });
+            }
+            Test("a pack ZIP can't write outside its folder", () =>
+            {
+                using (var archive = ZipFile.Open(Child("out.zip"), ZipArchiveMode.Create))
+                using (var writer = new StreamWriter(archive.CreateEntry("../outside.txt").Open())) writer.Write("x");
+                bool refused = false;
+                try { Unpack(Child("out.zip"), Child("in")); } catch (IOException) { refused = true; }
+                Check(refused && !File.Exists(Child("outside.txt")), "Wrote outside the folder");
             });
             ShutdownChecks.Run(Test);
             Console.WriteLine(passed + " update safety checks passed.");
