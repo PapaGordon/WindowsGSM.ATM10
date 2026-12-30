@@ -30,7 +30,7 @@ This plugin installs the All the Mods 10 server pack (NeoForge, Minecraft 1.21.1
 
 ## What you need
 
-- A WindowsGSM build that can load plugins. Built for [WindowsGSM Evolved](https://github.com/PapaGordon/WindowsGSM-Evolved/releases/latest). Not tested again with 1.25.5.0 yet.
+- A WindowsGSM build that can load plugins. Built for [WindowsGSM Evolved](https://github.com/PapaGordon/WindowsGSM-Evolved/releases/latest).
 - 64-bit Java 21 or newer.
 - The official ATM10 server pack `ServerFiles-<version>.zip` from [CurseForge](https://www.curseforge.com/minecraft/modpacks/all-the-mods-10). It's a separate download, not the normal modpack.
 
