@@ -1,4 +1,4 @@
-WindowsGSM.ATM10 0.1.15
+WindowsGSM.ATM10 0.1.17
 =======================
 
 Runs a Minecraft: All the Mods 10 server with WindowsGSM.
